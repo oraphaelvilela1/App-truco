@@ -240,6 +240,22 @@ button.cd:disabled{cursor:default}
 .gather [style*="grid-area:top"] .cd{--gx:0px;--gy:140px}.gather [style*="grid-area:me"] .cd{--gx:0px;--gy:-200px}
 .gather [style*="grid-area:left"] .cd{--gx:140px;--gy:0px}.gather [style*="grid-area:right"] .cd{--gx:-140px;--gy:0px}
 @keyframes gather{to{transform:translate(var(--gx,0px),var(--gy,0px)) scale(.6) rotate(20deg);opacity:0}}
+#shout{position:fixed;left:50%;top:38%;z-index:50;pointer-events:none;text-align:center;opacity:0;transform:translate(-50%,-50%)}
+#shout b{display:block;font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:clamp(64px,16vw,150px);line-height:1;color:var(--red);-webkit-text-stroke:3px #fff;text-shadow:0 8px 0 #0007,0 0 40px #0008}
+#shout span{display:inline-block;margin-top:6px;background:#000c;color:#fff;font-weight:800;font-size:clamp(15px,2.4vw,20px);border-radius:999px;padding:6px 16px}
+#shout.us b{color:var(--gold)}
+#shout.fire{animation:shout 2.3s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes shout{0%{opacity:1;transform:translate(-50%,-160vh) rotate(-14deg)}22%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1.08)}30%{transform:translate(-50%,-58%) rotate(-5deg) scale(1)}38%{transform:translate(-50%,-50%) rotate(-6deg)}74%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg)}100%{opacity:0;transform:translate(120vw,-50%) rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){#shout.fire{animation:shoutr 2.3s forwards!important}@keyframes shoutr{0%,80%{opacity:1}100%{opacity:0}}}
+.felt{position:relative}
+.endov{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#0009;border-radius:16px;padding:16px;animation:fadein .4s both}
+@keyframes fadein{from{opacity:0}}
+.endbox{background:var(--felt);border:4px solid var(--gold);border-radius:22px;padding:clamp(18px,4vw,32px);text-align:center;max-width:420px;box-shadow:0 12px 40px #000a;animation:endpop .5s ease-out both}
+@keyframes endpop{from{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}}
+.endbox.lost{border-color:var(--red)}
+.endt{font-family:"Alfa Slab One",Georgia,serif;font-size:clamp(28px,6vw,44px);line-height:1.05;color:var(--gold)}
+.endbox.lost .endt{color:#fff}
+.ends{margin:10px 0 14px;color:#d9efe2;font-weight:700}
 .yt{background:var(--gold);color:#1b1405;border-radius:999px;padding:8px 16px;font-weight:800}
 .me.myt .hand{filter:drop-shadow(0 0 12px #f2c230aa)}
 .me.myt button.cd:enabled{animation:nudge 1.4s ease-in-out infinite}
@@ -308,6 +324,7 @@ svg.hand{width:144px;height:140px}
   <div><span class="en">Streak</span><span class="pt">Sequência</span> <span class="streak" id="ss">0</span></div>
 </div></div></section>
 </main>
+<div id="shout" aria-live="assertive"></div>
 
 
 <script>
@@ -545,10 +562,16 @@ function advance(){
 
 function canCall(p){const h=S.h;return h.turn===p&&!h.pend&&!h.done&&!h.ph&&h.value<12&&h.last!==team(p)&&h.table.length<4}
 
+function shout(v,who,t){
+ const el=$('shout');if(!el)return;
+ el.className='';el.innerHTML=`<b>${word(v)}!</b><span>${who[L()]} · ${T('worth','vale')} ${v}</span>`;
+ el.classList.toggle('us',t===0);void el.offsetWidth;el.classList.add('fire');
+}
 function call(p){
  const h=S.h,t=team(p);
  if(h.eleven!==null){note(N(`${NAMES.en[p]} called truco in a mão de onze. Not allowed! The other team gets 3.`,`${NAMES.pt[p]} trucou na mão de onze. Não pode! A outra dupla ganha 3.`));return endHand(1-t,3)}
  const nv=h.value===1?3:h.value+3;h.pend={by:t,v:nv};
+ shout(nv,N(NAMES.en[p],NAMES.pt[p]),t);
  note(N(`${NAMES.en[p]}: "${word(nv)}!" Now worth ${nv}?`,`${NAMES.pt[p]}: "${word(nv)}!" Vale ${nv}?`));advance();
 }
 
@@ -556,7 +579,7 @@ function respond(a,why){
  const h=S.h,pd=h.pend,t=1-pd.by;h.hint=false;
  if(a==='run'){h.pend=null;const x=V(t,'Your team ran.','They ran.','Sua dupla correu.','Eles correram.'),y=V(pd.by,`Your team gets ${h.value}.`,`They get ${h.value}.`,`Sua dupla ganha ${h.value}.`,`Eles ganham ${h.value}.`);note(N(x.en+' '+y.en,x.pt+' '+y.pt),why);return endHand(pd.by,h.value)}
  h.value=pd.v;h.last=pd.by;h.pend=null;
- if(a==='raise'&&h.value<12){const nv=h.value+3;h.pend={by:t,v:nv};const x=V(t,'Your team accepts and raises','They accept and raise','Sua dupla aceitou e aumentou','Eles aceitaram e aumentaram');note(N(`${x.en}: "${word(nv)}!" (${nv})`,`${x.pt}: "${word(nv)}!" (${nv})`),why)}
+ if(a==='raise'&&h.value<12){const nv=h.value+3;h.pend={by:t,v:nv};shout(nv,t===0?N('Your team','Sua dupla'):N('They','Eles'),t);const x=V(t,'Your team accepts and raises','They accept and raise','Sua dupla aceitou e aumentou','Eles aceitaram e aumentaram');note(N(`${x.en}: "${word(nv)}!" (${nv})`,`${x.pt}: "${word(nv)}!" (${nv})`),why)}
  else{const x=V(t,'Your team accepts.','They accept.','Sua dupla aceitou.','Eles aceitaram.');note(N(`${x.en} The hand is worth ${h.value}.`,`${x.pt} A mão vale ${h.value}.`),why)}
  advance();
 }
@@ -638,11 +661,11 @@ function endHand(w,pts){
  if(w!==null&&S.score[w]>=12){S.games[w]++;b='game';en+=w===0?' You win the game!':' They win the game.';pt+=w===0?' Vocês ganharam o jogo!':' Eles ganharam o jogo.';
   if(S.games[w]>=2){b='match';en+=w===0?' And the queda!':' They take the queda.';pt+=w===0?' E a queda é de vocês!':' A queda é deles.'}}
  S.msg={t:N(en,pt),b,w,p:pts};note(N(en,pt));render();
- if(b!=='match')later(collect,b==='game'?3800:2600);
+ if(b==='next')later(collect,2600);
 }
 
 function collect(){
- const h=S.h;if(!h||!h.done||S.msg?.b==='match')return;
+ const h=S.h;if(!h||!h.done||S.msg?.b!=='next')return;
  if(!inGame())return;
  h.col=true;render();later(next,750);
 }
@@ -699,19 +722,22 @@ function render(){
  const mine=h.hands[0].slice(0,h.ph?got(0):3).map((c,i)=>{const x=cardHTML(c,{...opt(0,c,''),btn:1,i,dis:!myTurn});return lastP===0&&i===got(0)-1?`<div class="fly">${x}</div>`:x}).join('');
  const canHint=h.ask11||(h.pend&&h.pend.by===1)||myTurn;
  const hb=canHint?`<button class="btn ghost" data-a="hint">${T('Hint','Dica')}</button>`:'';
- let bar='';
+ let bar='',over='';
  if(h.ph)bar=`<div class="ask">${h.ph==='shuf'?T(`${NAMES.en[S.dealer]} shuffling…`,`${NAMES.pt[S.dealer]} embaralhando…`):T(`Dealing… ${h.dl}/12`,`Distribuindo… ${h.dl}/12`)}</div>`;
  else if(h.ask11)bar=`<div class="ask">${T('Mão de onze: your cards and your partner\'s are open. Play for 3, or run and give them 1?','Mão de onze: suas cartas e as do parceiro estão abertas. Joga valendo 3, ou corre e dá 1 pra eles?')}</div><div class="bar"><button class="btn gold" data-a="p11">${T('Play (worth 3)','Jogar (vale 3)')}</button><button class="btn" data-a="r11">${T('Run (they +1)','Correr (eles +1)')}</button>${hb}</div>`;
  else if(h.pend&&h.pend.by===1)bar=`<div class="ask">${T('Them','Eles')}: "${word(h.pend.v)}!" ${T(`Accept for ${h.pend.v}, or run and give them ${h.value}?`,`Aceita valendo ${h.pend.v}, ou corre e dá ${h.value} pra eles?`)}</div><div class="bar"><button class="btn gold" data-a="acc">${T('Accept','Aceitar')}</button><button class="btn" data-a="run">${T('Run','Correr')}</button>${h.pend.v<12?`<button class="btn hot" data-a="rai">${word(h.pend.v+3)}!</button>`:''}${hb}</div>`;
  else if(h.pend&&h.pend.by===0)bar=`<div class="ask">${T(`Waiting for them to answer your ${word(h.pend.v)}…`,`Esperando eles responderem seu ${word(h.pend.v)}…`)}</div>`;
- else if(h.done)bar=`<div class="ask">${S.msg?S.msg.t[lg]:''}</div>${S.msg?.b==='match'?`<div class="bar"><button class="btn gold" data-a="next">${T('New queda','Nova queda')}</button></div>`:`<div class="bar"><span>${S.msg?.b==='game'?T('Next game starting…','Começando o próximo jogo…'):T('Collecting the cards…','Recolhendo as cartas…')}</span></div>`}`;
+ else if(h.done&&S.msg?.b!=='next'){const won=S.msg.w===0,m=S.msg.b==='match';
+  bar=`<div class="ask">${S.msg.t[lg]}</div>`;
+  over=`<div class="endov"><div class="endbox ${won?'won':'lost'}"><div class="endt">${m?(won?T('You won the queda!','Vocês ganharam a queda!'):T('They won the queda','Eles ganharam a queda')):(won?T('You won the game!','Vocês ganharam a partida!'):T('They won the game','Eles ganharam a partida'))}</div><div class="ends">${T('Games','Partidas')}: ${T('us','nós')} ${S.games[0]} – ${S.games[1]} ${T('them','eles')}</div><div class="bar"><button class="btn gold" data-a="next">${m?T('New queda','Nova queda'):T('Next game','Próxima partida')}</button><button class="btn" data-a="menu">Menu</button></div></div></div>`}
+ else if(h.done)bar=`<div class="ask">${S.msg?S.msg.t[lg]:''}</div><div class="bar"><span>${T('Collecting the cards…','Recolhendo as cartas…')}</span></div>`;
  else{const ok=!h.ph&&!h.done&&!h.ask11&&!h.pend&&h.table.length<4&&h.value<12&&h.last!==0;
   bar=`<div class="bar">${myTurn?`<span class="yt">${T('Your turn! Tap a card to play it','Sua vez! Toque numa carta pra jogar')}</span>`:h.table.length===4?`<span>${T('Round over…','Fim da rodada…')}</span>`:`<span><i class="dot"></i>${T(`${NAMES.en[h.turn]} is thinking…`,`${NAMES.pt[h.turn]} está pensando…`)}</span>`}${ok?`<button class="btn hot" data-a="tru">${word(h.value===1?3:h.value+3)}!</button>`:''}${hb}</div>${ok&&h.eleven!==null?`<div class="ask" style="font-size:13px">${T('Careful: calling truco in a mão de onze gives them 3 points.','Cuidado: trucar na mão de onze dá 3 pontos pra eles.')}</div>`:''}`}
  const gd=t=>[0,1].map(k=>`<i class="gm ${S.games[t]>k?'on':''}"></i>`).join('');
  $('felt').classList.toggle('gather',!!h.col);
  $('felt').innerHTML=`<div class="plaque" style="grid-area:sc"><div><span>${T('Us','Nós')}</span><b class="${h.done&&S.msg?.w===0?'bump':''}">${S.score[0]}</b>${gd(0)}</div><div><span>${T('Them','Eles')}</span><b class="${h.done&&S.msg?.w===1?'bump':''}">${S.score[1]}</b>${gd(1)}</div><div class="pips">${[0,1,2].map(k=>{const r=h.rounds[k];return `<i class="pip ${r===undefined?'':r==='t'?'t':r===0?'u':'o'} ${h.fresh&&k===h.rounds.length-1?'new':''}">${k+1}</i>`}).join('')}</div><small>${T('to 12 · best of 3','até 12 · melhor de 3')}</small></div><div class="hv ${h.value>1?'up':''}" style="grid-area:hv"><small>${T('hand worth','a mão vale')}</small><b>${h.value}</b>${h.eleven!==null?'<small>mão de onze</small>':''}</div>`+seat(2,'top')+seat(3,'left',1)+seat(1,'right',1)+
   `<div class="mid"><div class="vira"><div class="deckspot ${h.ph==='shuf'?'shuf':''}">${h.ph?'':`<div class="under">${cardHTML(h.vc,{sz:'sm'})}</div>`}<div class="deck">${[0,1,2,3].map(()=>cardHTML({},{back:1,sz:'sm'})).join('')}</div></div>${h.ph?T('deck','monte'):`Vira ${lbl(h.vc)} · manilha ${m}`}</div><div class="slot" style="grid-area:t">${slotOf(2)}</div><div class="slot" style="grid-area:l">${slotOf(3)}</div><div class="slot" style="grid-area:r">${slotOf(1)}</div><div class="slot" style="grid-area:b">${slotOf(0)}</div><div style="grid-area:c">${ctr}</div></div>`+
-  `<div class="seat me ${myTurn?'myt':''}" style="grid-area:me"><div class="nm ${myTurn?'turn':''}">${NAMES[lg][0]}${S.dealer===0?T(' · dealer',' · deu as cartas'):''}</div><div class="hand" id="mine">${mine}</div>${bar}</div>`;
+  `<div class="seat me ${myTurn?'myt':''}" style="grid-area:me"><div class="nm ${myTurn?'turn':''}">${NAMES[lg][0]}${S.dealer===0?T(' · dealer',' · deu as cartas'):''}</div><div class="hand" id="mine">${mine}</div>${bar}</div>`+over;
  $('s0').textContent=S.score[0];$('s1').textContent=S.score[1];
  $('g0').textContent=T(`Games won: ${S.games[0]} of 2`,`Jogos: ${S.games[0]} de 2`);$('g1').textContent=T(`Games won: ${S.games[1]} of 2`,`Jogos: ${S.games[1]} de 2`);
  const rd=h.rounds.map((r,i)=>`${i+1}: ${r==='t'?'canga':r===0?T('us','nós'):T('them','eles')}`).join(' · ');
@@ -759,6 +785,7 @@ $('felt').addEventListener('click',e=>{
  else if(a==='run')respond('run');
  else if(a==='rai')respond('raise');
  else if(a==='next')next();
+ else if(a==='menu')location.hash='#home';
  else if(a==='hint'){h.hint=true;render()}
  else if(a==='p11'){h.ask11=false;note(N('Your team plays the mão de onze. Worth 3.','Sua dupla vai jogar a mão de onze. Vale 3.'));advance()}
  else if(a==='r11'){h.ask11=false;note(N('Your team runs. Them get 1.','Sua dupla correu. Eles ganham 1.'));endHand(1,1)}
