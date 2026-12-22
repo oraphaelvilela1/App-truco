@@ -617,7 +617,7 @@ function choose(p){
 
 function aiTurn(p){
  const h=S.h;if(!h||h.ph||h.done||h.turn!==p||h.pend)return;
- if(h.eleven===null&&canCall(p)&&wantCall(p))return call(p);
+ if(team(p)===1&&h.eleven===null&&canCall(p)&&wantCall(p))return call(p);
  let c=choose(p);
  if(D()==='easy'&&!h.mustMax&&p%2===1&&Math.random()<.35){const i=Math.random()*h.hands[p].length|0;if(i!==c.i)c={i,why:N('Easy level: opponents sometimes play a careless card.','Nível fácil: os adversários às vezes jogam errado.')}}
  play(p,c.i,c.why);
